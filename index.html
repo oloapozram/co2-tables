@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#051a20">
+<meta name="color-scheme" content="dark">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>CO2 tables</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<!-- HOME. Normal state. app.js shows #setup instead when no max hold exists. -->
+<section id="home" class="view" hidden>
+  <p id="home-toast" class="toast" role="status" hidden>Saved. Your next table is ready.</p>
+  <header class="head">
+    <h1>CO2 tables</h1>
+    <p class="lede">A CO2 table is a set of breath holds with rests between them.</p>
+  </header>
+
+  <div class="today">
+    <p class="label">Today's table</p>
+    <p id="today-summary" class="summary"></p>
+    <p id="today-why" class="why"></p>
+
+    <div id="retest" class="retest" hidden>
+      <p>It is time to test your max hold again.</p>
+      <button id="retest-btn" type="button" class="btn btn-quiet">Test again</button>
+    </div>
+  </div>
+
+  <div class="more">
+    <button id="warmup" type="button" class="row"><span>Pre-game warm-up</span><span class="sub">11 minutes. Finish 8 to 10 minutes before the game.</span></button>
+    <details id="history">
+      <summary>History</summary>
+      <div class="panel">
+        <p id="history-empty" class="note">No sessions yet.</p>
+        <ol id="history-list" class="history"></ol>
+      </div>
+    </details>
+  </div>
+
+  <div class="bottom">
+    <!-- SAFETY (home copy). Lines between START and END must match SPEC.md 5.9 word for word. Same text is in #setup. Replace both copies on re-sync. -->
+    <div class="safety" role="note" aria-label="Safety">
+      <!-- SAFETY-TEXT START -->
+      <p>Train on dry land only. Never use this app in water.</p>
+      <p>Never hold your breath in water unless a trained buddy watches you.</p>
+      <p>Sit or lie down for every hold. Never train while you drive.</p>
+      <p>Do not breathe fast and deep to make a hold easier.</p>
+      <p>Stop the session if you feel dizzy or tingling, or if your vision changes.</p>
+      <p>If you faint, see a doctor before you train again.</p>
+      <p>Do one session a day at most. Rest at least three days each week.</p>
+      <p>Talk to a doctor before you start if you have a medical condition or you are pregnant.</p>
+      <p>This includes heart, lung and blood pressure problems and epilepsy.</p>
+      <!-- SAFETY-TEXT END -->
+    </div>
+    <p id="rest-day" class="rest" hidden>You trained 4 or more times in the last 7 days. Rest today.</p>
+    <button id="start" type="button" class="btn btn-primary">Start today's session</button>
+  </div>
+</section>
+
+<!-- SETUP. First run, or a new max hold test. -->
+<section id="setup" class="view" hidden>
+  <header class="head">
+    <button id="setup-back" type="button" class="back" hidden>Back</button>
+    <h1>Set your max hold</h1>
+    <p class="lede">A CO2 table is a set of breath holds with rests between them. Your max hold is the longest time you can hold your breath, calm and still.</p>
+    <p class="note">The app needs your max hold one time. Add the app to your home screen first. Then the phone keeps your history.</p>
+  </header>
+
+  <div class="more">
+    <details id="know">
+      <summary>I know my max hold</summary>
+      <div class="panel">
+        <p class="note" id="baseline-help">Type minutes and seconds, such as 2:14. Or type seconds, such as 134.</p>
+        <div class="entry-row">
+          <input id="baseline-input" type="text" inputmode="numeric" autocomplete="off" aria-label="Max hold" aria-describedby="baseline-help baseline-preview" placeholder="2:14">
+          <button id="baseline-save" type="button" class="btn btn-quiet">Save</button>
+        </div>
+        <p id="baseline-preview" class="preview" aria-live="polite"></p>
+      </div>
+    </details>
+  </div>
+
+  <div class="bottom">
+    <!-- SAFETY (setup copy). Same lines as the home copy. Replace both on re-sync. -->
+    <div class="safety" role="note" aria-label="Safety">
+      <!-- SAFETY-TEXT START -->
+      <p>Train on dry land only. Never use this app in water.</p>
+      <p>Never hold your breath in water unless a trained buddy watches you.</p>
+      <p>Sit or lie down for every hold. Never train while you drive.</p>
+      <p>Do not breathe fast and deep to make a hold easier.</p>
+      <p>Stop the session if you feel dizzy or tingling, or if your vision changes.</p>
+      <p>If you faint, see a doctor before you train again.</p>
+      <p>Do one session a day at most. Rest at least three days each week.</p>
+      <p>Talk to a doctor before you start if you have a medical condition or you are pregnant.</p>
+      <p>This includes heart, lung and blood pressure problems and epilepsy.</p>
+      <!-- SAFETY-TEXT END -->
+    </div>
+    <p class="note">Or let the app measure it. You breathe calmly for 2:00. Then you hold your breath. Tap when you breathe.</p>
+    <button id="test-start" type="button" class="btn btn-primary">Test my max hold</button>
+  </div>
+</section>
+
+<!-- RUN. Three facts and three quiet controls.
+     Hooks for app.js: data-phase="ready|breathe|hold" (ready = 3-2-1 lead-in, #phase "GET READY", #countdown 3, 2, 1, only #stop shows with label "Cancel" and a plain tap), data-paused (present while paused), data-phase="breathe|hold", data-mode="test" (max hold test), --progress 0..1 set on #run (elapsed share of the current phase, drives the water level),
+     --hold 0..1 set on #stop (press-and-hold fill), data-long on #countdown when the text has 5 characters (10:00). -->
+<section id="run" class="view" data-phase="breathe" hidden>
+  <div class="water" aria-hidden="true">
+    <svg class="wave" viewBox="0 0 800 28" preserveAspectRatio="none"><path d="M0 14Q50 0 100 14T200 14T300 14T400 14T500 14T600 14T700 14T800 14V28H0Z" fill="currentColor"/></svg>
+    <div class="body"></div>
+  </div>
+
+  <p id="run-alert" class="run-alert" role="alert" hidden></p>
+
+  <p id="round" class="round" aria-label="Round">1 / 8</p>
+
+  <div class="stage">
+    <p id="phase" class="phase" aria-live="polite">BREATHE</p>
+    <p id="countdown" class="countdown" role="timer" aria-live="off">2:00</p>
+    <!-- Warm-up only (data-mode="warmup"): breath label IN / OUT, and one instruction line. -->
+    <p id="pace" class="pace" aria-hidden="true" hidden></p>
+    <p id="run-note" class="run-note" aria-live="polite" hidden></p>
+  </div>
+
+  <button id="test-tap" type="button" class="tap" hidden><span id="test-tap-label">Tap when you breathe</span></button>
+
+  <!-- Guarded controls: app.js sets --hold 0..1 on the button while it is pressed and held, and runs the action at 1. -->
+  <div class="controls">
+    <button id="pause" type="button" class="ctl"><span class="fill" aria-hidden="true"></span><span id="pause-label" class="lbl">Pause</span></button>
+    <button id="skip" type="button" class="ctl"><span class="fill" aria-hidden="true"></span><span id="skip-label" class="lbl">Start the hold</span></button>
+    <button id="stop" type="button" class="ctl ctl-stop" aria-describedby="stop-help">
+      <span id="stop-fill" class="fill" aria-hidden="true"></span>
+      <span id="stop-label" class="lbl">Press and hold to stop</span>
+    </button>
+    <span id="stop-help" class="sr">Press and hold the button for one second to stop the session.</span>
+  </div>
+</section>
+
+<!-- DONE. Rating, or test result. app.js toggles the hidden attribute on #rate-finished, #rate-stopped, #test-result. -->
+<section id="done" class="view" hidden>
+  <header class="head">
+    <h1 id="done-outcome">8 of 8 rounds</h1>
+  </header>
+
+  <div class="bottom">
+    <div id="rate-finished" class="rate">
+      <p class="ask">How was it?</p>
+      <button type="button" class="rbtn" data-rating="easy"><b>Easy</b><span>I could do more.</span></button>
+      <button type="button" class="rbtn" data-rating="good"><b>Good</b><span>It was hard at the end. I stayed in control.</span></button>
+      <button type="button" class="rbtn" data-rating="hard"><b>Hard</b><span>It was very hard to finish.</span></button>
+    </div>
+
+    <div id="rate-stopped" class="rate" hidden>
+      <p class="ask">Why did you stop?</p>
+      <button type="button" class="rbtn" data-rating="too-hard"><b>Too hard</b><span>I stopped because it was too hard.</span></button>
+      <button type="button" class="rbtn" data-rating="interrupted"><b>Interrupted</b><span>Something else made me stop.</span></button>
+    </div>
+
+    <div id="test-result" class="rate" hidden>
+      <p class="sit">Stay seated or lying down for 1 minute after the hold.</p>
+      <p class="ask">Your max hold</p>
+      <p id="test-result-value" class="big-result">2:14</p>
+      <button id="test-save" type="button" class="btn btn-primary">Save max hold</button>
+      <button id="test-discard" type="button" class="btn btn-quiet">Discard</button>
+    </div>
+
+    <div id="warmup-result" class="rate" hidden>
+      <p class="sit">Walk and breathe normally until the game.</p>
+      <p class="sit">Do not hold your breath before the game.</p>
+      <p class="sit">Start the game in 8 to 10 minutes.</p>
+      <button id="warmup-ok" type="button" class="btn btn-primary">Done</button>
+    </div>
+
+    <p id="rate-hint" class="error" role="alert" hidden>Tap one answer to continue.</p>
+    <p id="save-error" class="error" role="alert" hidden>The app could not save. The phone storage may be full or blocked. Try again.</p>
+  </div>
+</section>
+
+<!-- COPY for app.js. Static text. Read textContent. {n} and {total} are numbers that app.js fills in. -->
+<template id="copy">
+  <p data-key="rest-shorter">Rests are {n} s shorter.</p>
+  <p data-key="rest-longer">Rests are {n} s longer.</p>
+  <p data-key="rest-same">Rests stay the same.</p>
+  <p data-key="hold-longer">The hold is {n} s longer.</p>
+  <p data-key="hold-shorter">The hold is {n} s shorter.</p>
+
+  <p data-reason="first">This is your first session.</p>
+  <p data-reason="complete-easy">Your last session was easy.</p>
+  <p data-reason="complete-good">Your last session was good.</p>
+  <p data-reason="complete-hard">Your last session was hard, so the plan stays level.</p>
+  <p data-reason="early">You ended a hold early.</p>
+  <p data-reason="early-hard">You ended a hold early and it was hard.</p>
+  <p data-reason="stopped-too-hard">You stopped last time because it was too hard.</p>
+  <p data-reason="stopped-interrupted">Something interrupted your last session. The plan stays the same.</p>
+  <p data-reason="unrated">You did not rate your last session. The app counts it as hard.</p>
+  <p data-reason="too-soon">Your last two sessions were less than 20 hours apart. The plan does not get harder.</p>
+  <p data-reason="week-full">You trained more than 4 times in 7 days. The plan does not get harder.</p>
+  <p data-reason="layoff">You did not train for over a week. The rests are longer.</p>
+  <p data-reason="layoff-flat">You did not train for over a week.</p>
+  <p data-reason="layoff-reset">You did not train for over a month. The plan starts again at the easiest table.</p>
+  <p data-reason="new-max-up">Your max hold is longer. The app makes the rests longer to keep the load even.</p>
+  <p data-reason="new-max-up-flat">Your max hold is longer.</p>
+  <p data-reason="new-max-down">Your max hold is shorter. The hold is shorter.</p>
+  <p data-reason="at-max">You are at the hardest table. The rests cannot get shorter.</p>
+
+  <p data-key="outcome-complete">{n} of {total} rounds</p>
+  <p data-key="outcome-early">{n} hold ended early</p>
+  <p data-key="outcome-early-many">{n} holds ended early</p>
+  <p data-key="outcome-stopped">Stopped at round {n}</p>
+  <p data-key="toast-session">Saved. Your next table is ready.</p>
+  <p data-key="toast-baseline">Max hold saved. Your table is ready.</p>
+  <p data-key="back-on-run">To end the session, press and hold Stop.</p>
+  <p data-key="back-on-done">Tap one answer to continue.</p>
+  <p data-key="rating-none">Not rated</p>
+  <p data-key="warmup-step-1">Calm breathing</p>
+  <p data-key="warmup-step-2">Easy jog</p>
+  <p data-key="warmup-step-3">Loosen up</p>
+  <p data-key="warmup-step-4">Jumps</p>
+  <p data-key="warmup-round">Step {n} / {total}</p>
+  <p data-key="warmup-in">IN</p>
+  <p data-key="warmup-out">OUT</p>
+  <p data-key="warmup-calm">Sit down. Breathe in for 6 seconds. Breathe out for 6 seconds. Use a normal breath size.</p>
+  <p data-key="warmup-jog">March on the spot. Then jog on the spot at an easy pace.</p>
+  <p data-key="warmup-shoulders">Shoulders: make big arm circles, forward and back.</p>
+  <p data-key="warmup-hips">Hips: swing each leg forward and back, then side to side.</p>
+  <p data-key="warmup-ankles">Ankles and calves: rise on your toes, then roll each ankle.</p>
+  <p data-key="warmup-jumps">Do 3 sets of 4 squat jumps. Rest 30 seconds between sets. Skip this step if a knee or ankle hurts.</p>
+  <p data-key="warmup-done">Warm-up done</p>
+  <p data-key="label-next">Next step</p>
+  <p data-key="run-alert-paused">The app left the screen. The session is paused.</p>
+  <p data-key="back-on-result">Tap Save max hold or Discard.</p>
+  <p data-key="ready-word">GET READY</p>
+  <p data-key="ready-cancel">Cancel</p>
+  <p data-key="label-pause">Pause</p>
+  <p data-key="label-resume">Resume</p>
+  <p data-key="label-hold-start">Start the hold</p>
+  <p data-key="label-breathe-now">Press and hold to breathe now</p>
+  <p data-key="label-pause-hold">Press and hold to pause</p>
+  <p data-key="label-stop">Press and hold to stop</p>
+  <p data-key="run-alert-sound-off">Sound stopped. Tap to turn on sound.</p>
+  <p data-key="run-alert-no-sound">No sound. Check the phone volume.</p>
+  <p data-key="run-alert-screen">The screen may turn off. Set the screen timeout to the longest time.</p>
+  <p data-key="test-too-short">That is under 0:20. Try again.</p>
+  <p data-key="test-too-long">That is over 10:00. Try again.</p>
+  <p data-key="baseline-bad">Type minutes and seconds, such as 2:14. Or type seconds, such as 134.</p>
+  <p data-key="baseline-range">Type a time from 0:20 to 10:00.</p>
+</template>
+
+<!-- ITEM for #history-list. app.js clones this and fills the spans. -->
+<template id="history-item">
+  <li><span class="h-date"></span><span class="h-table"></span><span class="h-result"></span><span class="h-rating"></span></li>
+</template>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>

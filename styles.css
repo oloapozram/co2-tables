@@ -1,0 +1,267 @@
+/* CO2 tables. Pool theme: surface (BREATHE) and depth (HOLD). System fonts, no external requests.
+   Run screen hooks (set by app.js):
+     #run[data-phase="ready|breathe|hold"]  ready = 3-2-1 lead-in
+     #run[data-paused]                      present while paused
+     #run[data-mode="test"]                 max hold test layout
+     #run  --progress: 0..1                 elapsed share of the current phase. Drives the water level.
+     #pause #skip #stop  --hold: 0..1       press-and-hold fill on the pressed button
+     #countdown[data-long]                  set when the text has 5 characters (10:00) */
+:root {
+  --abyss: #051a20;      /* page */
+  --deep: #0a2c35;       /* BREATHE field */
+  --water: #11505b;      /* BREATHE water level */
+  --foam: #e6f7f4;       /* text, 15:1 on --abyss */
+  --mist: #a3c6ca;       /* secondary text, 9.6:1 on --abyss */
+  --rule: rgba(163,198,202,.32);
+  --buoy: #ff8a4c;       /* the one accent: action and effort */
+  --buoy-ink: #1d0b03;
+
+  --pit: #170a06;        /* HOLD field */
+  --pressure: #4d2010;   /* HOLD water level */
+  --ember: #ffe9d9;
+
+  --num: "Avenir Next Condensed", "HelveticaNeue-CondensedBold", Bahnschrift, "Roboto Condensed", "sans-serif-condensed", "Arial Narrow", system-ui, sans-serif;
+  --body: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+
+  /* spacing rhythm: 4, 8, 16, 24 */
+  --s1: 4px; --s2: 8px; --s3: 16px; --s4: 24px;
+  --pad: 20px;
+  --safe-t: env(safe-area-inset-top, 0px);
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-l: env(safe-area-inset-left, 0px);
+  --safe-r: env(safe-area-inset-right, 0px);
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { background: var(--abyss); -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; min-height: 100dvh; display: flex; flex-direction: column;
+  background: var(--abyss); color: var(--foam);
+  font: 16px/1.4 var(--body);
+  overflow-x: hidden; -webkit-tap-highlight-color: transparent;
+}
+p { margin: 0; }
+button, input, summary { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--foam); outline-offset: 3px; }
+
+.view {
+  flex: 1; display: flex; flex-direction: column;
+  padding: calc(var(--safe-t) + var(--s4)) calc(var(--safe-r) + var(--pad)) calc(var(--safe-b) + var(--s3)) calc(var(--safe-l) + var(--pad));
+}
+
+/* Type scale: 13 / 14 / 16 / 20 / 32 / 44 / 40vw. Numerals use the condensed stack. */
+h1 { margin: 0 0 var(--s2); font: 700 44px/0.95 var(--num); letter-spacing: -0.01em; }
+.lede { color: var(--mist); max-width: 36ch; }
+.note { color: var(--mist); font-size: 14px; line-height: 1.4; }
+.label { color: var(--mist); font-size: 14px; margin-bottom: var(--s1); }
+.error { color: #ffb4a8; font-size: 14px; margin-top: var(--s2); }
+.head { margin-bottom: var(--s4); }
+.head .note { margin-top: var(--s2); }
+.bottom { margin-top: auto; display: flex; flex-direction: column; gap: var(--s3); padding-top: var(--s3); }
+
+/* Feedback line on home after a save. */
+.toast { position: fixed; z-index: 10; top: calc(var(--safe-t) + var(--s2)); left: calc(var(--safe-l) + var(--s3)); right: calc(var(--safe-r) + var(--s3)); margin: 0 auto; max-width: 398px; padding: var(--s3); background: var(--foam); color: #0c1c20; font-weight: 700; border-radius: 6px; box-shadow: 0 6px 24px rgba(0,0,0,.5); }
+
+/* Buttons */
+.btn {
+  min-height: 64px; padding: 0 var(--s4); cursor: pointer;
+  border: 0; border-radius: 10px;
+  font: 700 22px/1 var(--num); letter-spacing: 0.01em;
+}
+.btn-primary { background: var(--buoy); color: var(--buoy-ink); }
+.btn-primary:active { filter: brightness(.85); transform: translateY(1px); }
+.btn-quiet { background: transparent; border: 2px solid var(--rule); color: var(--foam); min-height: 52px; font: 600 16px/1 var(--body); }
+.btn-quiet:active { background: rgba(255,255,255,.1); }
+.back { background: none; border: 0; min-height: 48px; padding: 0 var(--s3) 0 0; margin-bottom: var(--s1); color: var(--buoy); font-weight: 600; cursor: pointer; }
+.back::before { content: "\2039  "; }
+
+/* HOME: today block, then plain list rows. No cards. */
+.today { margin-bottom: var(--s4); }
+.summary { font: 700 32px/1.05 var(--num); margin-bottom: var(--s3); max-width: 14em; }
+.why { color: var(--mist); padding-left: var(--s3); border-left: 3px solid var(--buoy); max-width: 34ch; }
+.retest { margin-top: var(--s3); display: flex; align-items: center; justify-content: space-between; gap: var(--s3); }
+.retest .btn { min-height: 48px; flex: none; padding: 0 var(--s3); }
+/* Crowded home (the retest row or the rest line shows): smaller gaps and no definition line under the title,
+   so all the safety lines and Start stay on screen. */
+#home:has(:is(#retest, #rest-day):not([hidden])) {
+  .lede { display: none; }
+  .head, .today { margin-bottom: var(--s2); }
+  .retest { margin-top: var(--s2); }
+  summary { min-height: 48px; }
+  .row { min-height: 48px; padding: var(--s1) 0; }
+  .bottom { gap: var(--s2); padding-top: var(--s2); }
+}
+
+.more { border-bottom: 1px solid var(--rule); }
+/* Row that opens a screen. Same height, weight and hairline as a details summary. */
+.row {
+  display: flex; flex-direction: column; justify-content: center; gap: 2px; width: 100%; min-height: 56px; padding: var(--s2) 0;
+  background: none; border: 0; border-top: 1px solid var(--rule); font-size: 16px; font-weight: 600; text-align: left; cursor: pointer;
+}
+.row .sub { color: var(--mist); font-size: 13px; font-weight: 400; }
+.row:active { background: rgba(255,255,255,.1); }
+.rest { padding-left: var(--s3); border-left: 3px solid var(--buoy); font-size: 14px; font-weight: 600; }
+details { border-top: 1px solid var(--rule); }
+summary {
+  min-height: 56px; display: flex; align-items: center; justify-content: space-between;
+  font-size: 16px; font-weight: 600; cursor: pointer; list-style: none;
+}
+summary::-webkit-details-marker { display: none; }
+summary::after { content: ""; width: 10px; height: 10px; margin-right: 4px; border-right: 2px solid var(--mist); border-bottom: 2px solid var(--mist); transform: rotate(45deg) translateY(-2px); }
+details[open] summary::after { transform: rotate(-135deg); }
+.panel { padding: 0 0 var(--s3); display: flex; flex-direction: column; gap: var(--s1); }
+input {
+  width: 100%; min-height: 52px; padding: 0 var(--s3);
+  background: rgba(255,255,255,.06); border: 0; border-bottom: 2px solid var(--mist); border-radius: 6px 6px 0 0;
+  font: 600 22px/1 var(--num); font-variant-numeric: tabular-nums;
+}
+input::placeholder { color: #7ea3a8; }
+input:focus-visible { outline-offset: 0; border-bottom-color: var(--buoy); }
+
+.history { list-style: none; margin: 0; padding: 0; }
+.history li { display: grid; grid-template-columns: 1fr auto; gap: 2px var(--s3); padding: var(--s2) 0; border-top: 1px solid var(--rule); font-size: 14px; }
+.history .h-date { font: 700 20px/1.1 var(--num); }
+.history .h-result { grid-column: 2; grid-row: 1; text-align: right; font-weight: 600; }
+.history .h-table { color: var(--mist); }
+.history .h-rating { grid-column: 2; text-align: right; color: var(--mist); }
+
+/* SETUP */
+.entry-row { display: grid; grid-template-columns: 1fr auto; gap: var(--s2); }
+.entry-row .btn { padding: 0 var(--s4); }
+.preview { min-height: 1.4em; font-size: 14px; color: var(--buoy); font-variant-numeric: tabular-nums; }
+
+/* SAFETY: full statement, no box, a hairline above. Present on home and setup only. */
+.safety { padding-top: var(--s3); border-top: 1px solid var(--rule); font-size: 13px; line-height: 1.32; color: var(--mist); }
+.safety p + p { margin-top: 3px; }
+.safety p:first-child { color: var(--foam); font-weight: 600; }
+
+/* RUN */
+#run {
+  position: relative; overflow: hidden; --progress: 0;
+  padding-top: calc(var(--safe-t) + var(--s3)); padding-left: calc(var(--safe-l) + 24px); padding-right: calc(var(--safe-r) + 24px);
+}
+#run[data-phase="breathe"] { background: var(--deep); color: var(--foam); --fill: var(--water); }
+#run[data-phase="hold"]    { background: var(--pit);  color: var(--ember); --fill: var(--pressure); }
+#run[data-phase="ready"]   { background: var(--abyss); color: var(--foam); }
+#run > :not(.water) { position: relative; z-index: 1; }
+#run::after { content: ""; position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+#run[data-phase="hold"]::after { border: 10px solid var(--buoy); }   /* HOLD only: hard frame */
+
+/* Signature: the water level rises with --progress. BREATHE has a wavy surface. HOLD has a flat hard edge. */
+.water {
+  position: absolute; inset: 0; z-index: 0; color: var(--fill, transparent);
+  transform: translateY(calc((1 - var(--progress, 0)) * (100% + 28px)));
+  transition: transform .25s linear;
+}
+.water .wave { position: absolute; left: 0; top: -27px; width: 200%; height: 28px; animation: sway 9s linear infinite; }
+.water .body { position: absolute; inset: 0; background: var(--fill, transparent); }
+#run[data-phase="hold"] .wave { display: none; }
+#run[data-phase="hold"] .water .body { border-top: 4px solid var(--buoy); }
+#run[data-phase="ready"] .water { display: none; }
+#run[data-paused] .water .wave { animation-play-state: paused; }
+@keyframes sway { to { transform: translateX(-50%); } }
+
+.run-alert { margin: 0 0 var(--s2); padding: var(--s3); border-radius: 6px; background: var(--foam); color: #14110d; font-weight: 700; }
+.round { font: 600 28px/1 var(--num); text-align: center; min-height: 48px; display: flex; align-items: center; justify-content: center; font-variant-numeric: tabular-nums; letter-spacing: .04em; }
+
+.stage { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--s3); }
+.phase { font: 800 clamp(48px, 15vw, 72px)/1 var(--num); letter-spacing: .06em; }
+.countdown {
+  width: 100%; text-align: center; font: 700 40vw/.9 var(--num);
+  font-variant-numeric: tabular-nums; font-feature-settings: "tnum" 1; letter-spacing: -.02em;
+}
+.countdown[data-long] { font-size: 32vw; }
+#run[data-paused] .countdown { opacity: .5; }
+
+/* BREATHE: open and light. Wavy underline, thin numerals. */
+#run[data-phase="breathe"] .phase { padding-bottom: var(--s2); background: no-repeat center bottom / 100% 10px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 10' preserveAspectRatio='none'%3E%3Cpath d='M0 5Q5 0 10 5T20 5T30 5T40 5' fill='none' stroke='%23e6f7f4' stroke-width='2.5'/%3E%3C/svg%3E"); }
+#run[data-phase="breathe"] .countdown { font-weight: 500; }
+/* HOLD: solid plate with square corners, heavy numerals, frame. */
+#run[data-phase="hold"] .phase { background: var(--buoy); color: var(--buoy-ink); padding: var(--s2) var(--s4); border-radius: 0; }
+#run[data-phase="hold"] .countdown { font-weight: 900; }
+/* READY: outlined word, centred numeral, one control (Cancel). */
+#run[data-phase="ready"] .phase { border: 4px solid var(--foam); padding: var(--s2) var(--s4); font-size: clamp(40px, 12vw, 60px); }
+#run[data-phase="ready"] .countdown { font-weight: 800; }
+#run[data-phase="ready"] .round { visibility: hidden; }
+#run[data-phase="ready"] #pause, #run[data-phase="ready"] #skip { display: none; }
+#run[data-phase="ready"] .controls { grid-template-columns: 1fr; }
+#run[data-phase="ready"] #stop, #run[data-mode="test"] #stop { border-left: 0; }
+
+/* WARM-UP: the step name stands where the phase word is. One breath label and one instruction line below the time. */
+#run[data-mode="warmup"] .phase { font-size: clamp(32px, 10vw, 44px); letter-spacing: .02em; text-align: center; }
+#run[data-mode="warmup"] .countdown { font-size: 32vw; }
+.pace { font: 700 32px/1 var(--num); letter-spacing: .06em; }
+.run-note { max-width: 22em; min-height: 5.2em; font-size: 20px; font-weight: 600; line-height: 1.3; text-align: center; }
+
+/* Controls: one bar, three segments split by hairlines. Guarded ones fill while held. */
+.controls { display: grid; grid-template-columns: 1fr 1fr 1fr; border-top: 1px solid currentColor; margin: 0 -24px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.ctl {
+  position: relative; overflow: hidden; min-height: 84px; padding: var(--s2);
+  background: transparent; border: 0; color: inherit; cursor: pointer;
+  font: 600 16px/1.2 var(--body); text-align: center;
+}
+.ctl + .ctl { border-left: 1px solid currentColor; }
+.ctl:active { background: rgba(255,255,255,.12); }
+.ctl .lbl { position: relative; }
+.ctl .fill { position: absolute; inset: 0; background: rgba(255,255,255,.3); transform: scaleX(var(--hold, 0)); transform-origin: left; pointer-events: none; }
+#run .ctl:focus-visible, #run .tap:focus-visible { outline-color: currentColor; outline-offset: -4px; }
+.sr { position: absolute; }
+
+/* Max hold test. Breathing: only Cancel shows. Hold: the whole screen is the stop target. */
+.tap {
+  position: absolute !important; inset: 0; z-index: 2 !important; background: transparent; border: 0; cursor: pointer;
+  display: flex; align-items: flex-end; padding: 0 24px calc(var(--safe-b) + 32px); color: inherit;
+}
+.tap span { display: block; width: 100%; padding: var(--s4) var(--s3); background: var(--buoy); color: var(--buoy-ink); font: 800 30px/1 var(--num); letter-spacing: .02em; text-align: center; }
+#run[data-mode="test"] #pause, #run[data-mode="test"] #skip { display: none; }
+#run[data-mode="test"] .controls { grid-template-columns: 1fr; }
+#run[data-mode="test"][data-phase="hold"] .controls { display: none; }
+
+/* DONE: rows, not cards. */
+#done h1 { font-size: 56px; }
+.rate { display: flex; flex-direction: column; }
+.ask { font: 700 20px/1.2 var(--num); letter-spacing: .02em; margin-bottom: var(--s2); color: var(--mist); }
+.rbtn {
+  min-height: 76px; padding: var(--s2) 0; text-align: left; cursor: pointer;
+  background: transparent; border: 0; border-top: 1px solid var(--rule);
+  display: grid; grid-template-columns: minmax(6.5em, max-content) 1fr; align-items: center; gap: var(--s3);
+}
+.rbtn:last-of-type { border-bottom: 1px solid var(--rule); }
+.rbtn b { font: 700 28px/1 var(--num); }
+.rbtn span { color: var(--mist); font-size: 14px; line-height: 1.3; }
+.rbtn:active { background: rgba(255,163,100,.22); }
+.sit { padding-left: var(--s3); border-left: 3px solid var(--buoy); margin-bottom: var(--s4); font-weight: 600; }
+.big-result { font: 700 38vw/.9 var(--num); font-variant-numeric: tabular-nums; letter-spacing: -.02em; margin: var(--s1) 0 var(--s4); }
+#test-result .btn + .btn { margin-top: var(--s2); }
+
+@media (prefers-reduced-motion: reduce) {
+  .water, .water .wave { transition: none !important; animation: none !important; }
+  .btn-primary:active { transform: none; }
+}
+@media (max-height: 760px) {
+  :root { --pad: 16px; }
+  .view { padding-top: calc(var(--safe-t) + var(--s3)); }
+  .safety { font-size: 12.5px; line-height: 1.27; padding-top: 12px; }
+  .safety p + p { margin-top: 2px; }
+  .bottom { gap: 12px; padding-top: 12px; }
+  h1 { font-size: 36px; }
+  .summary { font-size: 26px; margin-bottom: var(--s2); }
+  .head { margin-bottom: var(--s3); }
+  .today { margin-bottom: var(--s3); }
+  .lede { font-size: 15px; }
+  summary { min-height: 52px; }
+  .btn { min-height: 60px; }
+  .rest { font-size: 13px; }
+  #home:has(:is(#retest, #rest-day):not([hidden])) {
+    .safety { padding-top: var(--s2); line-height: 1.22; }
+    .safety p + p { margin-top: 0; }
+    .why { font-size: 15px; line-height: 1.35; }
+    .btn-primary { min-height: 56px; }
+  }
+}
+@media (min-width: 520px) {
+  body { align-items: center; }
+  .view { width: 100%; max-width: 430px; }
+}
