@@ -458,6 +458,9 @@ function render(now) {
       count = fmt(Math.ceil(s.remainingMs / 1000));
       progress = 1 - s.remainingMs / len;
     }
+    const next = S.run.phases[(s.round - 1) * 2 + (s.kind === 'hold' ? 2 : 1)];
+    if (test) note = s.kind === 'breathe' ? copy('note-test-breathe') : '';
+    else note = next ? copy(`note-next-${next.kind}`, { t: fmt((next.end - next.start) / 1000) }) : copy('note-last-hold');
     if (!test) {
       round = `${s.round} / ${s.rounds}`;
       labels.pause = copy(S.run.pausedAt !== null ? 'label-resume' : s.kind === 'hold' ? 'label-pause-hold' : 'label-pause');
