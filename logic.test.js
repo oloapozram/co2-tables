@@ -468,6 +468,19 @@ test('warm-up: next step leaves the whole step, pause freezes the clock', () => 
   eq(L.warmupView(paused, T0 + 500_000).remainingMs, 90_000);
   eq(L.warmupView(L.resume(paused, T0 + 500_000), T0 + 501_000).remainingMs, 89_000);
 });
+test('sprint drill: 3 sets of 6 sprints of 6 s, 24 s between sprints, 3 min between sets', () => {
+  const R = L.startSprints(T0);
+  const len = p => (p.end - p.start) / 1000;
+  eq(R.phases.length, 36);
+  eq(R.phases.filter(p => p.kind === 'hold').every(p => len(p) === 6), true);
+  eq(R.phases.filter(p => p.kind === 'breathe').map(len),
+    [24, 24, 24, 24, 24, 24, 180, 24, 24, 24, 24, 24, 180, 24, 24, 24, 24, 24]);
+  eq(R.phases.every((p, i) => p.start === (i ? R.phases[i - 1].end : 0)), true);
+  eq(R.phases.at(-1).end, 852_000);
+  const s = L.snapshot(R, T0 + 24_000);
+  eq([s.kind, s.round, s.rounds, s.remainingMs], ['hold', 1, 18, 6000]);
+  eq(L.snapshot(R, T0 + 852_000).done, true);
+});
 test('table cues are unchanged: 6 cues per phase plus done', () => {
   eq(L.cuesBetween(L.startRun(TABLE, T0), -1, 940_000).length, 16 * 6 + 1);
 });

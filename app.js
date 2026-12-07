@@ -1,7 +1,7 @@
 // CO2 Tables: DOM, audio, vibration, wake lock, storage, back button. All time math lives in logic.js.
 import {
   plan, rests, parseDuration, startRun, elapsed, snapshot, skip, pause, resume, stop, cuesBetween,
-  restDay, startWarmup, warmupView, skipStep,
+  restDay, startWarmup, warmupView, skipStep, startSprints, SPRINT,
   BASELINE_MIN, BASELINE_MAX, STALE_CUE_MS,
 } from './logic.js';
 
@@ -92,7 +92,7 @@ addEventListener('popstate', () => {
     }
   }
   if (S.view === 'done') {
-    if (S.mode === 'warmup') return renderHome();   // nothing to answer on this screen
+    if (S.mode === 'warmup' || S.mode === 'sprint') return renderHome();   // nothing to answer on this screen
     needEntry(true);
     if (S.mode === 'test' && $('test-save').hidden) return;   // the too-short or too-long line stays
     $('rate-hint').textContent = copy(S.mode === 'test' ? 'back-on-result' : 'back-on-done');
@@ -316,14 +316,15 @@ function begin(mode) {
 // Lead-in -> run, and run -> done. Safe to call at any time and from both loops.
 function advance(now) {
   if (S.ready && now >= S.ready) {
-    S.run = S.mode === 'warmup' ? startWarmup(S.ready) : startRun(S.mode === 'test' ? TEST_TABLE : S.planned.table, S.ready);
+    S.run = S.mode === 'warmup' ? startWarmup(S.ready) : S.mode === 'sprint' ? startSprints(S.ready)
+      : startRun(S.mode === 'test' ? TEST_TABLE : S.planned.table, S.ready);
     S.ready = null;
     S.lastE = 0;
     cue(S.run.phases[0].kind, 0);   // the cue at 0: cuesBetween starts after 0
   }
   if (S.run && snapshot(S.run, now).done) {
     scheduleCues(now);   // the done cue
-    ({ session: finish, test: endTest, warmup: endWarmup })[S.mode](now);
+    ({ session: finish, test: endTest, warmup: endWarmup, sprint: endSprints })[S.mode](now);
   }
 }
 
@@ -404,9 +405,15 @@ function endWarmup() {
   showDone(copy('warmup-done'), 'warmup-result');
 }
 
+// Nothing is saved: the drill never changes the table plan.
+function endSprints() {
+  endLoops();
+  showDone(copy('sprint-done'), 'sprint-result');
+}
+
 function showDone(outcome, group) {
   $('done-outcome').textContent = outcome;
-  for (const g of ['rate-finished', 'rate-stopped', 'test-result', 'warmup-result']) $(g).hidden = g !== group;
+  for (const g of ['rate-finished', 'rate-stopped', 'test-result', 'warmup-result', 'sprint-result']) $(g).hidden = g !== group;
   $('rate-hint').hidden = true;
   $('save-error').hidden = true;
   S.doneAt = Date.now();
@@ -449,7 +456,8 @@ function render(now) {
     const p = S.run.phases[(s.round - 1) * 2 + (s.kind === 'hold' ? 1 : 0)];
     const len = p.end - p.start;
     phase = s.kind;
-    word = s.kind.toUpperCase();
+    const sprint = S.mode === 'sprint';
+    word = sprint && s.kind === 'hold' ? copy('sprint-word') : s.kind.toUpperCase();
     if (test && s.kind === 'hold') {
       const up = Math.floor((len - s.remainingMs) / 1000);
       count = fmt(up);
@@ -460,9 +468,12 @@ function render(now) {
     }
     const next = S.run.phases[(s.round - 1) * 2 + (s.kind === 'hold' ? 2 : 1)];
     if (test) note = s.kind === 'breathe' ? copy('note-test-breathe') : '';
+    else if (sprint) note = copy(`sprint-note-${s.kind}`);
     else note = next ? copy(`note-next-${next.kind}`, { t: fmt((next.end - next.start) / 1000) }) : copy('note-last-hold');
     if (!test) {
-      round = `${s.round} / ${s.rounds}`;
+      round = sprint
+        ? copy('sprint-round', { set: Math.ceil(s.round / SPRINT.reps), sets: SPRINT.sets, n: (s.round - 1) % SPRINT.reps + 1, total: SPRINT.reps })
+        : `${s.round} / ${s.rounds}`;
       labels.pause = copy(S.run.pausedAt !== null ? 'label-resume' : s.kind === 'hold' ? 'label-pause-hold' : 'label-pause');
       labels.skip = copy(s.kind === 'hold' ? 'label-breathe-now' : 'label-hold-start');
     }
@@ -564,6 +575,8 @@ $('test-start').addEventListener('click', () => { if (!tooSoon(S.homeAt)) begin(
 $('retest-btn').addEventListener('click', () => { if (!tooSoon(S.homeAt)) showSetup(); });
 $('warmup').addEventListener('click', () => { if (!tooSoon(S.homeAt)) begin('warmup'); });
 $('warmup-ok').addEventListener('click', () => { if (!tooSoon(S.doneAt)) renderHome(); });
+$('sprint').addEventListener('click', () => { if (!tooSoon(S.homeAt)) begin('sprint'); });
+$('sprint-ok').addEventListener('click', () => { if (!tooSoon(S.doneAt)) renderHome(); });
 $('setup-back').addEventListener('click', () => renderHome());
 
 $('baseline-input').addEventListener('input', () => { $('baseline-preview').textContent = readBaseline().line; });

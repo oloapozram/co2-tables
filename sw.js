@@ -1,6 +1,6 @@
 // Offline cache for CO2 Tables. Bump the number when any shipped file changes.
 const PREFIX = 'co2-tables-';
-const CACHE = PREFIX + 'v4';
+const CACHE = PREFIX + 'v5';
 const SHELL = ['./', 'index.html', 'styles.css', 'app.js', 'logic.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {

@@ -175,6 +175,24 @@ export function skipStep(run, now) {
   return next;
 }
 
+// ---------- gym sprint drill ----------
+
+// Sprints on a held breath, on land. Protocol from Lapointe et al. 2020 (PMC7739750), weeks 1 and 4.
+// shortcut: fixed at 6 sprints a set and nothing is saved, add 8-sprint weeks if he asks for progression.
+export const SPRINT = { sets: 3, reps: 6, sprint: 6, rest: 24, setRest: 180 };
+
+// A table run (breathe then hold, per round) with a long rest before each new set.
+export function startSprints(now) {
+  const { sets, reps, sprint, rest, setRest } = SPRINT;
+  const run = startRun({ hold: sprint, firstRest: rest, restStep: 0, rounds: sets * reps }, now);
+  let at = 0;
+  const phases = run.phases.map(p => {
+    const len = p.kind === 'hold' ? sprint : p.round > 1 && p.round % reps === 1 ? setRest : rest;
+    return { ...p, start: at, end: (at += len * 1000) };
+  });
+  return { ...run, phases };
+}
+
 // ---------- progression ----------
 
 const RATED = {

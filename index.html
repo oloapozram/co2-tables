@@ -35,7 +35,10 @@
   </div>
 
   <div class="more">
-    <button id="warmup" type="button" class="row"><span>Pre-game warm-up</span><span class="sub">11 minutes. Finish 8 to 10 minutes before the game.</span></button>
+    <div class="pair">
+      <button id="warmup" type="button" class="row"><span>Pre-game warm-up</span><span class="sub">11 minutes. Before a game.</span></button>
+      <button id="sprint" type="button" class="row"><span>Gym sprint drill</span><span class="sub">14 minutes. On land only.</span></button>
+    </div>
     <details id="history">
       <summary>History</summary>
       <div class="panel">
@@ -178,6 +181,12 @@
       <button id="warmup-ok" type="button" class="btn btn-primary">Done</button>
     </div>
 
+    <div id="sprint-result" class="rate" hidden>
+      <p class="sit">Walk and breathe normally for a few minutes.</p>
+      <p class="sit">Wait at least 2 days before the next sprint drill.</p>
+      <button id="sprint-ok" type="button" class="btn btn-primary">Done</button>
+    </div>
+
     <p id="rate-hint" class="error" role="alert" hidden>Tap one answer to continue.</p>
     <p id="save-error" class="error" role="alert" hidden>The app could not save. The phone storage may be full or blocked. Try again.</p>
   </div>
@@ -237,6 +246,11 @@
   <p data-key="warmup-ankles">Ankles and calves: rise on your toes, then roll each ankle.</p>
   <p data-key="warmup-jumps">Do 3 sets of 4 squat jumps. Rest 30 seconds between sets. Skip this step if a knee or ankle hurts.</p>
   <p data-key="warmup-done">Warm-up done</p>
+  <p data-key="sprint-word">SPRINT</p>
+  <p data-key="sprint-round">Set {set} / {sets} · Sprint {n} / {total}</p>
+  <p data-key="sprint-note-breathe">Breathe out, then breathe normally. At 0:00, breathe out normally, hold, and sprint for 6 seconds.</p>
+  <p data-key="sprint-note-hold">Sprint at full effort. Do not breathe. Stop now if you feel dizzy.</p>
+  <p data-key="sprint-done">Sprint drill done</p>
   <p data-key="label-next">Next step</p>
   <p data-key="run-alert-paused">The app left the screen. The session is paused.</p>
   <p data-key="back-on-result">Tap Save max hold or Discard.</p>
